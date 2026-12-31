@@ -47,17 +47,17 @@ const GOLD = "#c89010"
 const GOLD_LINE = "#c8963c"
 
 /** The photo's frame at 100%, and the widest it may grow before the name has no room. */
-const IMAGE_W = 158
+const IMAGE_W = 151
 const IMAGE_H = 100
 const IMAGE_MAX_W = 215
 /** Room left in the frame for the shadow under the photo. */
 const IMAGE_SHADOW_ROOM = 7
 /** Either side of the gold rule between the photo and the name. */
-const HERO_GAP_L = 7.5
-const HERO_GAP_R = 16.5
+const HERO_GAP_L = 6
+const HERO_GAP_R = 11.5
 
 /** The rows' columns. The labels keep one size, so they stay an even column. */
-const LABEL_SIZE = 17
+const LABEL_SIZE = 18
 const LABEL_W = 103
 const COLON_W = 20
 const VALUE_W = INNER_W - LABEL_W - COLON_W
@@ -203,6 +203,7 @@ export function PortraitSmallReportCard({
               height: "45px",
               maxWidth: "none",
               marginLeft: "7px",
+              marginTop: "5px",
               flexShrink: 0,
               // Hidden rather than removed, so the number keeps its place.
               visibility: data.showLogo ? "visible" : "hidden",
@@ -290,7 +291,7 @@ export function PortraitSmallReportCard({
                   style={{
                     fontStyle: "italic",
                     // Up into the frame's shadow room, which is empty above the caption.
-                    marginTop: "-5px",
+                    marginTop: "-1px",
                     position: "relative",
                     fontSize: `${size("imageCaption")}px`,
                     lineHeight: 1.2,
@@ -426,7 +427,7 @@ export function PortraitSmallReportCard({
                   display: "flex",
                   alignItems: "baseline",
                   position: "relative",
-                  padding: "3.7px 0",
+                  padding: "3px 0",
                   lineHeight: "20px",
                   fontWeight: 400,
                 }}

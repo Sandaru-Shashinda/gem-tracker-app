@@ -353,11 +353,11 @@ export function smallCardDesign(
 export const PORTRAIT_FONT_FIELDS: readonly FontField[] = [
   { key: "reportNumberLine", label: "Report number", size: 22 },
   { key: "dateLine", label: "Date", size: 20 },
-  { key: "gemName", label: "Gem name", size: 29 },
+  { key: "gemName", label: "Gem name", size: 31 },
   { key: "weightLine", label: "Weight", size: 32 },
   { key: "heatLine", label: "Heat line", size: 15 },
   { key: "imageCaption", label: "Image caption", size: 14 },
-  { key: "rows", label: "Row values", size: 18 },
+  { key: "rows", label: "Row values", size: 19 },
   { key: "headings", label: "Comments heading", size: 18 },
   { key: "comments", label: "Comments", size: 18 },
   { key: "termsLine", label: "Terms line", size: 15 },
