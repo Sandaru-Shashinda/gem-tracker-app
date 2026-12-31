@@ -14,15 +14,16 @@ import {
 
 import type { Gem } from "@/lib/types"
 import {
-  buildCustomSmallReport,
+  buildSmallReport,
   fontSizer,
   pickLayout,
-  SMALL_FONT_FIELDS,
+  smallCardMeasurements,
   withRowSize,
   newCustomReportRow,
   toStoredCustomReport,
   CUSTOM_REPORT_FIELD_PRESETS,
   type CustomSmallReport,
+  type SmallCardDesign,
 } from "@/lib/custom-report"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -37,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { EDITABLE_FIELD_STYLES } from "./EditableField"
-import { CARD_HEIGHT, CARD_WIDTH, CustomSmallReportCard } from "./CustomSmallReportCard"
+import { SMALL_CARD_TEMPLATES } from "./smallCardTemplates"
 import { OverflowWarning } from "./OverflowWarning"
 import { useCardExport } from "./useCardExport"
 import { usePageOverflow } from "./usePageOverflow"
@@ -57,13 +58,15 @@ import { LayoutPanel, SizeInput } from "./LayoutPanel"
  * editors at all, which is the one the exporters capture.
  */
 
-/** Past this the rows start to crowd the signature; the card's height is fixed. */
-const MAX_ROWS = 10
+/** The controls under the card keep one width, whichever way up the card is. */
+const TOOLBAR_WIDTH = 640
 
 interface CustomSmallReportBuilderProps {
   gem: Gem
   /** Identifies the report the QR code resolves to, as the standard card's does. */
   reportId?: string
+  /** Which design of the card this report prints; see SmallCardDesign. */
+  design: SmallCardDesign
   /** What this report already had saved on it, if anything. */
   initial: CustomSmallReport
   /** Resolves once the card is stored. Absent leaves the card export-only. */
@@ -78,10 +81,20 @@ interface CustomSmallReportBuilderProps {
 export function CustomSmallReportBuilder({
   gem,
   reportId,
+  design,
   initial,
   onSave,
   onClear,
 }: CustomSmallReportBuilderProps) {
+  const {
+    Card: ReportCard,
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    fontFields,
+    maxRows: MAX_ROWS,
+    hasSignature,
+    fontCss,
+  } = SMALL_CARD_TEMPLATES[design]
   const verificationUrl = `${window.location.origin}/reports/${reportId || gem._id}`
 
   // Seeded once and never re-seeded: a refetch of the report behind the page must not
@@ -108,6 +121,8 @@ export function CustomSmallReportBuilder({
   const { downloading, downloadingPdf, downloadPng, downloadPdf } = useCardExport(
     printRef,
     `GRC-${gem.gemId || gem._id}-custom-card`,
+    "small",
+    fontCss,
   )
 
   // Values wrap, so the row limit alone cannot promise the card fits.
@@ -124,7 +139,7 @@ export function CustomSmallReportBuilder({
     observer.observe(el)
     updateScale(el.clientWidth)
     return () => observer.disconnect()
-  }, [])
+  }, [CARD_WIDTH])
 
   const patch = (next: Partial<CustomSmallReport>) => setData((prev) => ({ ...prev, ...next }))
 
@@ -133,7 +148,7 @@ export function CustomSmallReportBuilder({
     patch({ rows: [...data.rows, newCustomReportRow(label || "New field")] })
   }
 
-  const rowSize = fontSizer(data.fontSizes, SMALL_FONT_FIELDS)("rows")
+  const rowSize = fontSizer(data.fontSizes, fontFields)("rows")
   const setRowSize = (rowId: string, size: number | undefined) =>
     patch({
       rows: data.rows.map((row) => (row.id === rowId ? withRowSize(row, size) : row)),
@@ -183,7 +198,7 @@ export function CustomSmallReportBuilder({
     }
   }
 
-  const obs = gem.finalApproval?.finalObservations || {}
+  const obs = smallCardMeasurements(gem, design)
   const imageId = gem.images && gem.images.length > 0 ? gem.images[0] : undefined
 
   const cardProps = {
@@ -199,7 +214,7 @@ export function CustomSmallReportBuilder({
     { key: "showWatermark", label: "Watermark" },
     { key: "showGemImage", label: "Gem image & caption" },
     { key: "showHeatLine", label: "Heat treatment line" },
-    { key: "showSignature", label: "Signature" },
+    ...(hasSignature ? [{ key: "showSignature" as const, label: "Signature" }] : []),
     { key: "showQr", label: "QR code" },
   ]
 
@@ -228,13 +243,13 @@ export function CustomSmallReportBuilder({
                 transformOrigin: "top left",
               }}
             >
-              <CustomSmallReportCard {...cardProps} target='screen' editable />
+              <ReportCard {...cardProps} target='screen' editable />
             </div>
           </div>
 
           <div
             className='mt-4 flex w-full flex-wrap items-center justify-end gap-2'
-            style={{ maxWidth: `${CARD_WIDTH}px` }}
+            style={{ maxWidth: `${TOOLBAR_WIDTH}px` }}
           >
             <span className='mr-auto text-[10px] text-slate-400'>
               Click any label or value on the card to edit it.
@@ -259,7 +274,7 @@ export function CustomSmallReportBuilder({
               variant='outline'
               size='sm'
               onClick={() =>
-                setData({ ...buildCustomSmallReport(gem, verificationUrl), ...pickLayout(data) })
+                setData({ ...buildSmallReport(gem, verificationUrl, design), ...pickLayout(data) })
               }
             >
               <RotateCcw className='mr-1.5 h-3 w-3' />
@@ -297,11 +312,11 @@ export function CustomSmallReportBuilder({
             </Button>
           </div>
 
-          <div className='w-full' style={{ maxWidth: `${CARD_WIDTH}px` }}>
+          <div className='w-full' style={{ maxWidth: `${TOOLBAR_WIDTH}px` }}>
             <OverflowWarning overflow={overflow} page='card' />
           </div>
 
-          <div className='mt-2 w-full space-y-1' style={{ maxWidth: `${CARD_WIDTH}px` }}>
+          <div className='mt-2 w-full space-y-1' style={{ maxWidth: `${TOOLBAR_WIDTH}px` }}>
             <p className='text-[10px] text-slate-400'>
               Print the PDF at 100% — not "fit to page" — for a true-size gem image.
             </p>
@@ -411,7 +426,12 @@ export function CustomSmallReportBuilder({
         </div>
 
         <div className='border-t pt-5'>
-          <LayoutPanel layout={data} fontFields={SMALL_FONT_FIELDS} onChange={patch} />
+          <LayoutPanel
+            layout={data}
+            fontFields={fontFields}
+            onChange={patch}
+            hasSignature={hasSignature}
+          />
         </div>
 
         <div className='space-y-3 border-t pt-5'>
@@ -449,7 +469,7 @@ export function CustomSmallReportBuilder({
       {/* CAPTURE ENGINE ISOLATION — natural size, never transformed and never editable,
           so the exports keep full resolution and carry no editing chrome. */}
       <div style={{ position: "fixed", left: "-9999px", top: 0, zIndex: -1, pointerEvents: "none" }}>
-        <CustomSmallReportCard {...cardProps} target='print' innerRef={printRef} />
+        <ReportCard {...cardProps} target='print' innerRef={printRef} />
       </div>
     </div>
   )

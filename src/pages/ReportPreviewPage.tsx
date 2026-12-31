@@ -18,6 +18,7 @@ import { primeImageCache } from "@/components/features/gems/GemImage"
 import type { Image } from "@/lib/api/images"
 import type { Gem, ReportType } from "@/lib/types"
 import { signatoryImage, signatoryName, type ReportSignatory } from "@/lib/report-signature"
+import { smallCardDesign } from "@/lib/custom-report"
 import type {
   StoredCustomLargeReport,
   StoredCustomPremiumReport,
@@ -35,6 +36,8 @@ interface ReportData {
   gemImages?: Array<Partial<Image> & { _id: string }>
   /** Link to a video of the stone; when set, this page offers to play it. */
   videoUrl?: string
+  /** Absent on reports raised before the portrait card, which keep the classic one. */
+  smallCardDesign?: string
   /** Set when this report prints a card somebody rewrote rather than the gem's own. */
   customCard?: Partial<StoredCustomSmallReport> | null
   /** The same one paper size up, read only when this report prints at A5. */
@@ -167,6 +170,7 @@ export function ReportPreviewPage() {
   const customMediumCard = reportType === "medium" ? report?.customMediumCard : null
   const customLargeCard = reportType === "large" ? report?.customStandardLargeCard : null
   const customPremiumCard = reportType === "premium" ? report?.customLargeCard : null
+  const cardDesign = smallCardDesign(report)
   const includeLogo = report?.isClientDataAdd ?? true
   // The video only ever plays here, in a dialog — the visitor is never sent off to Drive
   // or anywhere else. Nothing plays on arrival.
@@ -237,10 +241,11 @@ export function ReportPreviewPage() {
               signatureName={previewProps.signatureName}
               signatureImage={previewProps.signatureImage}
             />
-          ) : customCard ? (
+          ) : customCard || (reportType === "small" && cardDesign === "portrait") ? (
             <CustomSmallReportView
               gem={gem}
               customCard={customCard}
+              design={cardDesign}
               reportId={report?._id || gem._id}
             />
           ) : reportType === "premium" ? (

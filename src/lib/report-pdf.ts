@@ -19,6 +19,8 @@ interface DownloadReportPdfArgs {
   fileName: string
   /** Raster oversampling. 3x on A4 is ~300dpi. */
   pixelRatio?: number
+  /** @font-face CSS for a card set in fonts of its own; see lib/card-fonts. */
+  fontEmbedCSS?: string
 }
 
 export async function downloadReportPdf({
@@ -26,6 +28,7 @@ export async function downloadReportPdf({
   reportSize,
   fileName,
   pixelRatio = 3,
+  fontEmbedCSS,
 }: DownloadReportPdfArgs): Promise<void> {
   // offsetWidth/Height ignore the CSS transform the previews use to fit narrow
   // viewports, so these are the layout pixels the px-per-mm scale is defined against.
@@ -37,7 +40,12 @@ export async function downloadReportPdf({
   const mmW = pxW / scale
   const mmH = pxH / scale
 
-  const dataUrl = await toPng(element, { pixelRatio, cacheBust: true, backgroundColor: "#ffffff" })
+  const dataUrl = await toPng(element, {
+    pixelRatio,
+    cacheBust: true,
+    backgroundColor: "#ffffff",
+    ...(fontEmbedCSS === undefined ? {} : { fontEmbedCSS }),
+  })
 
   const pdf = new jsPDF({
     unit: "mm",

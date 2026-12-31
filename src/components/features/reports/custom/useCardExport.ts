@@ -21,6 +21,8 @@ export function useCardExport(
   fileStem: string,
   /** Which paper size the PDF page is cut to. */
   reportSize: ReportSize = "small",
+  /** Supplies the @font-face CSS of a card set in fonts of its own. */
+  fontCss?: () => Promise<string>,
 ) {
   const [downloading, setDownloading] = useState(false)
   const [downloadingPdf, setDownloadingPdf] = useState(false)
@@ -32,6 +34,7 @@ export function useCardExport(
       const dataUrl = await toPng(printRef.current, {
         pixelRatio: DOWNLOAD_SCALE,
         cacheBust: true,
+        ...(fontCss ? { fontEmbedCSS: await fontCss() } : {}),
       })
       const link = document.createElement("a")
       link.download = `${fileStem}.png`
@@ -53,6 +56,7 @@ export function useCardExport(
         reportSize,
         fileName: `${fileStem}-1to1.pdf`,
         pixelRatio: DOWNLOAD_SCALE,
+        fontEmbedCSS: await fontCss?.(),
       })
     } catch (err) {
       console.error("PDF download failed", err)

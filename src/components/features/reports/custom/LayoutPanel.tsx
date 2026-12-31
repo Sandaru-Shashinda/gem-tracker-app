@@ -89,6 +89,8 @@ interface LayoutPanelProps {
   /** The card's text elements, with the size each prints at on the template. */
   fontFields: readonly FontField[]
   onChange: (patch: Partial<CustomLayout>) => void
+  /** False on a sheet that prints no signature, which then has none to move. */
+  hasSignature?: boolean
 }
 
 /**
@@ -100,7 +102,12 @@ interface LayoutPanelProps {
  * each group has its own reset back to it. Moving or growing anything can push the page
  * past its margins; the editor's overflow warning reports that as it happens.
  */
-export function LayoutPanel({ layout, fontFields, onChange }: LayoutPanelProps) {
+export function LayoutPanel({
+  layout,
+  fontFields,
+  onChange,
+  hasSignature = true,
+}: LayoutPanelProps) {
   const initial = defaultLayout()
 
   const setFontSize = (key: string, next: number | undefined) => {
@@ -124,57 +131,59 @@ export function LayoutPanel({ layout, fontFields, onChange }: LayoutPanelProps) 
 
   return (
     <div className='space-y-6'>
-      <div className='space-y-3'>
-        <div className='flex items-center justify-between'>
-          <Label>Signature</Label>
-          {signatureMoved && (
-            <Button
-              variant='ghost'
-              size='sm'
-              className='h-6 px-2 text-xs'
-              onClick={() =>
-                onChange({
-                  signatureScale: initial.signatureScale,
-                  signatureX: initial.signatureX,
-                  signatureY: initial.signatureY,
-                })
-              }
-            >
-              <RotateCcw className='mr-1 h-3 w-3' />
-              Reset
-            </Button>
-          )}
+      {hasSignature && (
+        <div className='space-y-3'>
+          <div className='flex items-center justify-between'>
+            <Label>Signature</Label>
+            {signatureMoved && (
+              <Button
+                variant='ghost'
+                size='sm'
+                className='h-6 px-2 text-xs'
+                onClick={() =>
+                  onChange({
+                    signatureScale: initial.signatureScale,
+                    signatureX: initial.signatureX,
+                    signatureY: initial.signatureY,
+                  })
+                }
+              >
+                <RotateCcw className='mr-1 h-3 w-3' />
+                Reset
+              </Button>
+            )}
+          </div>
+          <SliderRow
+            label='Size'
+            value={layout.signatureScale}
+            min={0.5}
+            max={2}
+            step={0.05}
+            format={percent}
+            onChange={(signatureScale) => onChange({ signatureScale })}
+          />
+          <SliderRow
+            label='Left / right'
+            value={layout.signatureX}
+            min={-150}
+            max={150}
+            step={1}
+            format={pixels}
+            onChange={(signatureX) => onChange({ signatureX })}
+          />
+          <SliderRow
+            label='Up / down'
+            value={layout.signatureY}
+            min={-150}
+            max={150}
+            step={1}
+            format={pixels}
+            onChange={(signatureY) => onChange({ signatureY })}
+          />
         </div>
-        <SliderRow
-          label='Size'
-          value={layout.signatureScale}
-          min={0.5}
-          max={2}
-          step={0.05}
-          format={percent}
-          onChange={(signatureScale) => onChange({ signatureScale })}
-        />
-        <SliderRow
-          label='Left / right'
-          value={layout.signatureX}
-          min={-150}
-          max={150}
-          step={1}
-          format={pixels}
-          onChange={(signatureX) => onChange({ signatureX })}
-        />
-        <SliderRow
-          label='Up / down'
-          value={layout.signatureY}
-          min={-150}
-          max={150}
-          step={1}
-          format={pixels}
-          onChange={(signatureY) => onChange({ signatureY })}
-        />
-      </div>
+      )}
 
-      <div className='space-y-3 border-t pt-5'>
+      <div className={hasSignature ? 'space-y-3 border-t pt-5' : 'space-y-3'}>
         <div className='flex items-center justify-between'>
           <Label>Gem image</Label>
           {imageChanged && (

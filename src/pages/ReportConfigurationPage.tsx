@@ -36,6 +36,9 @@ import { LargeReportPreview } from "@/components/features/reports/LargeReportPre
 import { PremiumReportPreview } from "@/components/features/reports/PremiumReportPreview"
 import { MediumReportPreview } from "@/components/features/reports/MediumReportPreview"
 import { SmallReportPreview } from "@/components/features/reports/SmallReportPreview"
+import { CustomSmallReportView } from "@/components/features/reports/custom/CustomSmallReportView"
+import { smallCardDesign } from "@/lib/custom-report"
+import { cardFontEmbedCss } from "@/lib/card-fonts"
 import { VerbalReportPreview } from "@/components/features/reports/VerbalReportPreview"
 import { ReportVideoLinkField } from "@/components/features/reports/ReportVideoLinkField"
 import { jsPDF } from "jspdf"
@@ -47,6 +50,8 @@ interface Report {
   reportId: string
   reportType?: string
   isClientDataAdd?: boolean
+  /** Absent on reports raised before the portrait card, which keep the classic one. */
+  smallCardDesign?: string
   gemId: string | Gem
   signedBy?: ReportSignatory | string | null
   reportUrl?: string
@@ -209,14 +214,18 @@ export function ReportConfigurationPage() {
         element.style.pointerEvents = "auto"
 
         // Use html-to-image (SVG foreignObject approach — no CSS color parsing)
+        const portrait = smallCardDesign(report) === "portrait"
+        const width = portrait ? element.offsetWidth : 640
+        const height = portrait ? element.offsetHeight : 400
         const dataUrl = await toJpeg(element, {
           quality: 1.0,
           pixelRatio: 4, // 300+ DPI for debit card size print
           backgroundColor: "#ffffff",
-          width: 640,
-          height: 400,
-          canvasWidth: 640 * 4,
-          canvasHeight: 400 * 4,
+          width,
+          height,
+          canvasWidth: width * 4,
+          canvasHeight: height * 4,
+          ...(portrait ? { fontEmbedCSS: await cardFontEmbedCss() } : {}),
         })
 
         // Restore original visibility
@@ -548,6 +557,12 @@ export function ReportConfigurationPage() {
                       gem={currentGem}
                       includeLogo={includeLogo}
                       reportId={report?._id}
+                    />
+                  ) : smallCardDesign(report) === "portrait" ? (
+                    <CustomSmallReportView
+                      gem={currentGem}
+                      reportId={report?._id}
+                      design='portrait'
                     />
                   ) : (
                     <SmallReportPreview

@@ -18,7 +18,7 @@ import {
   buildCustomLargeReport,
   buildCustomPremiumReport,
   buildCustomMediumReport,
-  buildCustomSmallReport,
+  buildSmallReport,
   fromStoredCustomLargeReport,
   fromStoredCustomPremiumReport,
   fromStoredCustomMediumReport,
@@ -27,6 +27,8 @@ import {
   toStoredCustomPremiumReport,
   toStoredCustomMediumReport,
   toStoredCustomReport,
+  smallCardDesign,
+  type SmallCardDesign,
   type CustomLargeReport,
   type CustomPremiumReport,
   type CustomMediumReport,
@@ -77,6 +79,7 @@ export function CustomReportPage() {
 
   const [gem, setGem] = useState<Gem | null>(null)
   const [size, setSize] = useState<CustomReportSize>("small")
+  const [cardDesign, setCardDesign] = useState<SmallCardDesign>("classic")
   const [savingSize, setSavingSize] = useState(false)
   const [signature, setSignature] = useState<string>(signatoryName(null))
   const [smallInitial, setSmallInitial] = useState<CustomSmallReport | null>(null)
@@ -112,6 +115,8 @@ export function CustomReportPage() {
         const name = signatoryName(report?.signedBy)
         setSize(toCustomSize(report?.reportType))
         setSignature(name)
+        const design = smallCardDesign(report)
+        setCardDesign(design)
 
         const gemId = typeof report.gemId === "string" ? report.gemId : report.gemId._id
         let found: Gem | null = null
@@ -142,7 +147,7 @@ export function CustomReportPage() {
         setSmallInitial(
           fromStoredCustomReport(
             report?.customCard as Partial<StoredCustomSmallReport> | null,
-            buildCustomSmallReport(found, url),
+            buildSmallReport(found, url, design),
           ),
         )
         setMediumInitial(
@@ -226,7 +231,7 @@ export function CustomReportPage() {
     if (size === "large") setLargeInitial(buildCustomLargeReport(gem, url, signature))
     else if (size === "premium") setPremiumInitial(buildCustomPremiumReport(gem, url, signature))
     else if (size === "medium") setMediumInitial(buildCustomMediumReport(gem, url, signature))
-    else setSmallInitial(buildCustomSmallReport(gem, url))
+    else setSmallInitial(buildSmallReport(gem, url, cardDesign))
     setBuilderKey((key) => key + 1)
   }
 
@@ -339,6 +344,7 @@ export function CustomReportPage() {
             key={`small-${builderKey}`}
             gem={gem}
             reportId={id}
+            design={cardDesign}
             initial={smallInitial}
             onSave={handleSaveSmall}
             onClear={onClear}

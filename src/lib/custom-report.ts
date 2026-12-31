@@ -188,6 +188,11 @@ export interface CustomSmallReport extends CustomLayout {
   showGemImage: boolean
   showSignature: boolean
   showQr: boolean
+  /** Printed by the portrait design only; the classic card carries neither the fields nor the text. */
+  reportNumberLine?: string
+  dateLine?: string
+  termsLine?: string
+  websiteLine?: string
 }
 
 /** Labels offered when adding a row, so the common ones are not retyped by hand. */
@@ -322,6 +327,106 @@ export function buildCustomSmallReport(gem: Gem, verificationUrl: string): Custo
     showSignature: true,
     showQr: true,
   }
+}
+
+/* ────────────────────────── SMALL, PORTRAIT DESIGN ────────────────────────── */
+
+/**
+ * Which design of the small card a report prints.
+ *
+ * Stamped on a report by the API when it is raised, and never changed afterwards. A
+ * report without one was raised before the portrait design existed and stays classic, so
+ * a certificate already in a customer's hand keeps matching the page its QR code opens.
+ */
+export type SmallCardDesign = "classic" | "portrait"
+
+export function smallCardDesign(
+  report: { smallCardDesign?: string | null } | null | undefined,
+): SmallCardDesign {
+  return report?.smallCardDesign === "portrait" ? "portrait" : "classic"
+}
+
+/**
+ * The portrait card's text elements and their template sizes. Whole pixels on purpose: the
+ * exporter rounds a fractional size down, which would print the text smaller than shown.
+ */
+export const PORTRAIT_FONT_FIELDS: readonly FontField[] = [
+  { key: "reportNumberLine", label: "Report number", size: 22 },
+  { key: "dateLine", label: "Date", size: 20 },
+  { key: "gemName", label: "Gem name", size: 29 },
+  { key: "weightLine", label: "Weight", size: 32 },
+  { key: "heatLine", label: "Heat line", size: 15 },
+  { key: "imageCaption", label: "Image caption", size: 14 },
+  { key: "rows", label: "Row values", size: 18 },
+  { key: "headings", label: "Comments heading", size: 18 },
+  { key: "comments", label: "Comments", size: 18 },
+  { key: "termsLine", label: "Terms line", size: 15 },
+  { key: "websiteLine", label: "Website", size: 18 },
+]
+
+const JEWELLERY =
+  /\b(rings?|bracelets?|necklaces?|pendants?|ear-?rings?|brooch(es)?|bangles?|anklets?|cuff-?links?|jewell?e?ry)\b/i
+
+/** Whether the gem is a mounted piece: weighed in grams, and photographed whole. */
+export function isJewelleryGem(gem: Gem): boolean {
+  const finalData = gem.finalApproval || {}
+  const obs = finalData.finalObservations || {}
+  const description = finalData.itemDescription || obs.itemDescription || gem.itemDescription || ""
+  return JEWELLERY.test(`${description} ${finalData.finalVariety || obs.variety || ""}`)
+}
+
+/**
+ * The measurements a small card sizes its photo against.
+ *
+ * On a mounted piece they are the stone's while the photo is of the whole piece, so
+ * drawing the photo to them would print a ring as wide as its stone. The portrait card
+ * fits those to the frame instead.
+ */
+export function smallCardMeasurements(gem: Gem, design: SmallCardDesign) {
+  if (design === "portrait" && isJewelleryGem(gem)) return {}
+  return gem.finalApproval?.finalObservations || {}
+}
+
+/** The gem, laid out as the portrait card prints it. */
+function buildPortraitSmallReport(gem: Gem, verificationUrl: string): CustomSmallReport {
+  const classic = buildCustomSmallReport(gem, verificationUrl)
+  const obs = gem.finalApproval?.finalObservations || {}
+
+  const value = (label: string) => classic.rows.find((row) => row.label === label)?.value ?? ""
+  const shapeAndCut = obs.isMixCut
+    ? [obs.cuttingShape, "Mix Cut"].filter(Boolean).join(" & ")
+    : obs.cuttingShape || ""
+  const date = new Date(gem.updatedAt)
+  const pad = (n: number) => String(n).padStart(2, "0")
+
+  return {
+    ...classic,
+    // The logo beside it already says GRC.
+    reportNumberLine: (gem.gemId ?? "").replace(/^GRC-/i, ""),
+    dateLine: `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`,
+    weightLine:
+      gem.weight && isJewelleryGem(gem) ? `${Number(gem.weight).toFixed(3)} g` : classic.weightLine,
+    rows: [
+      newCustomReportRow("Color", value("Color")),
+      newCustomReportRow("Shape & Cut", shapeAndCut),
+      newCustomReportRow("Dimensions", value("Dimensions")),
+      newCustomReportRow("Species", value("Species").toUpperCase()),
+      newCustomReportRow("Variety", value("Variety").toUpperCase()),
+    ],
+    termsLine: "For complete terms and updates, visit",
+    websiteLine: "www.grc.lk",
+  }
+}
+
+/** The gem's own small card, in whichever design its report prints. */
+export function buildSmallReport(
+  gem: Gem,
+  verificationUrl: string,
+  design: SmallCardDesign,
+): CustomSmallReport {
+  return design === "portrait"
+    ? buildPortraitSmallReport(gem, verificationUrl)
+    : buildCustomSmallReport(gem, verificationUrl)
 }
 
 /* ────────────────────────────── MEDIUM (A5) ────────────────────────────── */

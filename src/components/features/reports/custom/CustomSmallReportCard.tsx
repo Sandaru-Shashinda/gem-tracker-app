@@ -99,7 +99,7 @@ const BASELINE_LEADER: CSSProperties = {
   minWidth: `${LEADER_MIN_W}px`,
 }
 
-interface CustomSmallReportCardProps {
+export interface CustomSmallReportCardProps {
   data: CustomSmallReport
   onChange: (patch: Partial<CustomSmallReport>) => void
   onRemoveRow: (rowId: string) => void

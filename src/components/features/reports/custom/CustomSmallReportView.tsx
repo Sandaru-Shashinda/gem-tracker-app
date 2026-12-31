@@ -3,15 +3,18 @@ import { Download } from "lucide-react"
 
 import type { Gem } from "@/lib/types"
 import {
-  buildCustomSmallReport,
+  buildSmallReport,
   fromStoredCustomReport,
+  smallCardMeasurements,
+  type SmallCardDesign,
   type StoredCustomSmallReport,
 } from "@/lib/custom-report"
-import { CARD_HEIGHT, CARD_WIDTH, CustomSmallReportCard } from "./CustomSmallReportCard"
+import { SMALL_CARD_TEMPLATES } from "./smallCardTemplates"
 import { useCardExport } from "./useCardExport"
 
 /**
- * A saved custom card, as everyone else sees it.
+ * A saved custom card, as everyone else sees it — and, in the portrait design, the
+ * standard card too, which is that same card with nothing customised on it.
  *
  * This is what the verification page draws when the report carries a customisation —
  * the same component the builder writes into, with nothing editable on it. A customer
@@ -28,11 +31,24 @@ interface CustomSmallReportViewProps {
   /** The saved document. Anything missing from it falls back to the gem's own card. */
   customCard?: Partial<StoredCustomSmallReport> | null
   reportId?: string
+  /** Which design of the card this report prints; see SmallCardDesign. */
+  design: SmallCardDesign
 }
 
-export function CustomSmallReportView({ gem, customCard, reportId }: CustomSmallReportViewProps) {
+export function CustomSmallReportView({
+  gem,
+  customCard,
+  reportId,
+  design,
+}: CustomSmallReportViewProps) {
+  const {
+    Card: ReportCard,
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    fontCss,
+  } = SMALL_CARD_TEMPLATES[design]
   const verificationUrl = `${window.location.origin}/reports/${reportId || gem._id}`
-  const data = fromStoredCustomReport(customCard, buildCustomSmallReport(gem, verificationUrl))
+  const data = fromStoredCustomReport(customCard, buildSmallReport(gem, verificationUrl, design))
 
   const printRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -40,7 +56,9 @@ export function CustomSmallReportView({ gem, customCard, reportId }: CustomSmall
 
   const { downloading, downloadingPdf, downloadPng, downloadPdf } = useCardExport(
     printRef,
-    `GRC-${gem.gemId || gem._id}-custom-card`,
+    `GRC-${gem.gemId || gem._id}-${customCard ? "custom-card" : "card"}`,
+    "small",
+    fontCss,
   )
 
   // The card is a fixed-size print artefact; shrink it to fit narrow viewports. The
@@ -54,7 +72,7 @@ export function CustomSmallReportView({ gem, customCard, reportId }: CustomSmall
     observer.observe(el)
     updateScale(el.clientWidth)
     return () => observer.disconnect()
-  }, [])
+  }, [CARD_WIDTH])
 
   const noop = () => {}
   const cardProps = {
@@ -62,7 +80,7 @@ export function CustomSmallReportView({ gem, customCard, reportId }: CustomSmall
     onChange: noop,
     onRemoveRow: noop,
     imageId: gem.images && gem.images.length > 0 ? gem.images[0] : undefined,
-    obs: gem.finalApproval?.finalObservations || {},
+    obs: smallCardMeasurements(gem, design),
   }
 
   return (
@@ -85,7 +103,7 @@ export function CustomSmallReportView({ gem, customCard, reportId }: CustomSmall
             transformOrigin: "top left",
           }}
         >
-          <CustomSmallReportCard {...cardProps} target='screen' />
+          <ReportCard {...cardProps} target='screen' />
         </div>
       </div>
 
@@ -117,7 +135,7 @@ export function CustomSmallReportView({ gem, customCard, reportId }: CustomSmall
       {/* CAPTURE ENGINE ISOLATION — natural size, never transformed, so the exports
           keep full resolution and true-to-life sizing whatever screen this is on. */}
       <div style={{ position: "fixed", left: "-9999px", top: 0, zIndex: -1, pointerEvents: "none" }}>
-        <CustomSmallReportCard {...cardProps} target='print' innerRef={printRef} />
+        <ReportCard {...cardProps} target='print' innerRef={printRef} />
       </div>
     </div>
   )
